@@ -245,26 +245,57 @@ export function UserManualContent({ inPortal = false }: { inPortal?: boolean }) 
         </CardHeader>
         <CardContent className="space-y-3 text-sm text-text-secondary">
           <ol className="list-inside list-decimal space-y-1.5">
-            <li>Keep both your Windows PC and phone/laptop on the same Private home/office Wi-Fi network.</li>
+            <li>
+              Keep both your Windows Host PC and phone/second laptop on the{' '}
+              <strong className="text-white">same Home or Office Private Wi-Fi/router</strong> (Guest Wi-Fi, hotspot AP
+              Isolation, or an active VPN on the remote device blocks LAN <code className="font-mono">192.168.x.x</code>{' '}
+              connections).
+            </li>
             <li>Allow port 4545 for Private/Domain local subnets once from an Administrator PowerShell:</li>
           </ol>
           <CopyCommandBox
-            label="Run once in Administrator PowerShell on Windows PC:"
+            label="1. Run once in PowerShell (Run as Administrator) to open TCP 4545:"
             command='powershell -ExecutionPolicy Bypass -File "C:\Program Files\JIASS\Emulator Optimizer\scripts\configure-firewall.ps1" -Action enable -Port 4545'
           />
           <ol start={3} className="list-inside list-decimal space-y-1.5">
             <li>
-              In the PC dashboard (<code className="font-mono text-white">http://127.0.0.1:4545</code>), open{' '}
-              <strong className="text-white">Device Management</strong>, turn on <strong className="text-white">LAN Mode</strong>,
-              and click <strong className="text-white">Generate Pairing Code</strong>.
+              <strong className="text-amber-300">
+                Make sure your Windows Network Profile is set to <code className="font-mono">Private</code> (fixes{' '}
+                <code className="font-mono">ERR_CONNECTION_TIMED_OUT</code>):
+              </strong>{' '}
+              Windows often defaults Ethernet/Wi-Fi to <code className="font-mono">Public</code>, which ignores Private
+              firewall rules. Switch it via{' '}
+              <strong className="text-white">
+                Windows Settings -&gt; Network &amp; internet -&gt; Ethernet / Wi-Fi -&gt; Private network
+              </strong>{' '}
+              or run the command below as Administrator (replace <code className="font-mono">&quot;Ethernet&quot;</code>{' '}
+              with <code className="font-mono">&quot;Wi-Fi&quot;</code> if using wireless):
+            </li>
+          </ol>
+          <CopyCommandBox
+            label="2. Set Ethernet (or Wi-Fi) profile from Public to Private in Administrator PowerShell:"
+            command='Set-NetConnectionProfile -InterfaceAlias "Ethernet" -NetworkCategory Private'
+          />
+          <ol start={4} className="list-inside list-decimal space-y-1.5">
+            <li>
+              On the Windows Host PC browser (<code className="font-mono text-white">http://127.0.0.1:4545</code>), open{' '}
+              <strong className="text-white">Device Management</strong>, click{' '}
+              <strong className="text-white">Enable LAN Mode</strong>, note the{' '}
+              <strong className="text-white">Primary LAN / Usable LAN</strong> URL (e.g.{' '}
+              <code className="font-mono text-white">http://192.168.0.223:4545</code>), and click{' '}
+              <strong className="text-white">Generate Pairing Code</strong>.
             </li>
             <li>
-              Open the shown LAN URL (e.g. <code className="font-mono text-white">http://192.168.1.x:4545</code>) or
-              scan the QR on your phone, enter the 6-digit single-use code, and click{' '}
-              <strong className="text-white">Approve</strong> on the Windows PC.
+              On your phone or second laptop, scan the QR code or type the exact{' '}
+              <code className="font-mono text-white">http://&lt;lan-ip&gt;:4545</code> address (use{' '}
+              <strong className="text-white">http://</strong>, never <code className="font-mono">https://</code> or{' '}
+              <code className="font-mono">127.0.0.1</code>), submit the 6-digit single-use code, and click{' '}
+              <strong className="text-white">Approve</strong> under{' '}
+              <strong className="text-white">Pending Device Approvals</strong> on the Windows Host PC.
             </li>
             <li>
-              You can revoke any paired device in 1 click (immediately closes its WebSocket stream with code `4001`).
+              You can revoke any paired device in 1 click from Device Management (immediately closes its WebSocket stream
+              with code <code className="font-mono">4001</code>).
             </li>
           </ol>
 
@@ -272,14 +303,17 @@ export function UserManualContent({ inPortal = false }: { inPortal?: boolean }) 
             <div className="flex items-start gap-2 rounded-lg border border-border bg-canvas-elevated p-3">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" />
               <span>
-                Remote LAN phones/laptops can inspect live CPU/RAM metrics and config previews, while destructive writes
-                stay Host-PC only.
+                <strong className="text-white">Host PC vs LAN Permissions:</strong> Paired phones/laptops can inspect
+                live CPU/RAM/GPU telemetry, view emulator status, and preview configs (read-only). Emulator
+                Start/Shutdown, config Apply/Restore, and pairing approvals remain Host PC (
+                <code className="font-mono">127.0.0.1:4545</code>) only for security.
               </span>
             </div>
             <div className="flex items-start gap-2 rounded-lg border border-border bg-canvas-elevated p-3">
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
               <span>
-                Uninstall anytime via Windows Apps (`PURGE_USER_DATA=0` preserves your emulator backups by default).
+                Uninstall anytime via Windows Apps (<code className="font-mono">PURGE_USER_DATA=0</code> preserves your
+                emulator backups by default).
               </span>
             </div>
           </div>
