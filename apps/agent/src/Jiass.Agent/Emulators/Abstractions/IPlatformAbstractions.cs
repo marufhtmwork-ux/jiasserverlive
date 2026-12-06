@@ -94,6 +94,11 @@ public interface IProcessController
         CancellationToken cancellationToken);
 }
 
+public interface IBoosterProcessTuner
+{
+    bool TrySetProcessPriority(int processId, string expectedExecutablePath, bool highResponsiveness);
+}
+
 public interface IFileContentStore
 {
     bool FileExists(string path);

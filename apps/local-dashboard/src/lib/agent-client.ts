@@ -7,6 +7,7 @@ import type {
   AgentUpdateStatusDto,
   AgentVersionDto,
   ApiEnvelope,
+  BoosterStatusDto,
   ConfigurationBackupDto,
   DetectedEmulatorDto,
   EmulatorCatalogDto,
@@ -264,6 +265,17 @@ export class AgentApiClient {
 
   getOptimizationStatus() {
     return this.request<SystemOptimizationStatusDto>('/api/agent/optimization/status');
+  }
+
+  getBoosterStatus() {
+    return this.request<BoosterStatusDto>('/api/agent/optimization/booster');
+  }
+
+  setBoosterEnabled(enabled: boolean) {
+    return this.request<BoosterStatusDto>('/api/agent/optimization/booster', {
+      method: 'POST',
+      body: JSON.stringify({ enabled }),
+    });
   }
 
   previewOptimization(payload: {

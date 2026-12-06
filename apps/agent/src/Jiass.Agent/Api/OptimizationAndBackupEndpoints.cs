@@ -74,6 +74,49 @@ public static class OptimizationAndBackupEndpoints
                 ctx.TraceIdentifier));
         });
 
+        opt.MapGet("/booster", async (
+            HttpContext ctx,
+            AgentSessionStore sessions,
+            LanNetworkService lanService,
+            EmulatorBoosterService booster,
+            CancellationToken cancellationToken) =>
+        {
+            if (TryRequireSession(ctx, sessions, lanService, requireHost: false, out _, out var authFail))
+            {
+                return authFail;
+            }
+
+            var status = await booster.GetStatusAsync(cancellationToken);
+            return Results.Ok(ApiEnvelope<BoosterStatusDto>.Success(status, ctx.TraceIdentifier));
+        });
+
+        opt.MapPost("/booster", async (
+            HttpContext ctx,
+            BoosterToggleRequestDto? body,
+            AgentSessionStore sessions,
+            LanNetworkService lanService,
+            EmulatorBoosterService booster,
+            CancellationToken cancellationToken) =>
+        {
+            if (TryRequireSession(ctx, sessions, lanService, requireHost: true, out var session, out var authFail))
+            {
+                return authFail;
+            }
+
+            if (!sessions.ValidateCsrfHeader(ctx, session!))
+            {
+                return Failure(ctx, StatusCodes.Status403Forbidden, ApiErrorCodes.AuthCsrfBlocked, "Missing or invalid X-CSRF-Token.");
+            }
+
+            if (body is null)
+            {
+                return Failure(ctx, StatusCodes.Status400BadRequest, ApiErrorCodes.ValidationError, "Expected JSON body { enabled: boolean }.");
+            }
+
+            var updated = await booster.SetEnabledAsync(body.Enabled, cancellationToken);
+            return Results.Ok(ApiEnvelope<BoosterStatusDto>.Success(updated, ctx.TraceIdentifier));
+        });
+
         opt.MapPost("/preview", async (
             HttpContext ctx,
             OptimizationPreviewRequestDto? body,

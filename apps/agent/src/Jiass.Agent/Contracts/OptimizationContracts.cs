@@ -185,3 +185,13 @@ public sealed record CreateBackupRequestDto(
     string? Notes);
 
 public sealed record RestoreBackupRequestDto(bool Confirmed);
+
+public sealed record BoosterToggleRequestDto(bool Enabled);
+
+public sealed record BoosterStatusDto(
+    bool Enabled,
+    string PriorityMode,
+    int ActiveEmulatorProcessCount,
+    IReadOnlyList<int> BoostedProcessIds,
+    string? LastAppliedAt,
+    string Summary);

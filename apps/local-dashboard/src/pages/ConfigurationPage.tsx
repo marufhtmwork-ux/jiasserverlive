@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Save, ShieldAlert } from 'lucide-react';
+import { Save, ShieldAlert, Zap } from 'lucide-react';
 import type { OptimizationPreviewDto, OptimizationTargetSettingsDto } from '@jiass/contracts';
 import { useLocalDemo } from '@/state/local-demo-context';
 import { Badge, Button, Card, Modal, Select } from '@/components/ui/ui-kit';
@@ -16,6 +16,8 @@ export function ConfigurationPage() {
     session,
     liveCatalog,
     configDocuments,
+    boosterStatus,
+    toggleBooster,
     loadEmulatorConfig,
     previewOptimization,
     applyOptimization,
@@ -40,6 +42,18 @@ export function ConfigurationPage() {
   const [preview, setPreview] = React.useState<OptimizationPreviewDto | null>(null);
   const [previewOpen, setPreviewOpen] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
+  const [boosterBusy, setBoosterBusy] = React.useState(false);
+
+  const boosterEnabled = Boolean(boosterStatus?.enabled);
+
+  const handleToggleBooster = async (nextEnabled: boolean) => {
+    setBoosterBusy(true);
+    try {
+      await toggleBooster(nextEnabled);
+    } finally {
+      setBoosterBusy(false);
+    }
+  };
 
   React.useEffect(() => {
     if (!selectedEmulatorId && emulators[0]?.emulatorId) {
@@ -143,6 +157,58 @@ export function ConfigurationPage() {
           </Select>
         </div>
       </div>
+
+      <Card className="border-primary/35 p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${
+                boosterEnabled
+                  ? 'border-success/50 bg-success/15 text-success'
+                  : 'border-border bg-canvas-elevated text-text-muted'
+              }`}
+            >
+              <Zap className="h-5 w-5" />
+            </div>
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-base font-bold text-white">Booster</h3>
+                <Badge variant={boosterEnabled ? 'success' : 'default'}>
+                  {boosterEnabled ? 'ON' : 'OFF'}
+                </Badge>
+                <Badge variant={boosterEnabled ? 'secondary' : 'default'}>
+                  CPU Priority: {boosterStatus?.priorityMode ?? (boosterEnabled ? 'AboveNormal' : 'Normal')}
+                </Badge>
+              </div>
+              <p className="text-xs text-text-secondary">
+                {boosterStatus?.summary ??
+                  'Boosts verified HD-Player.exe CPU scheduling & PriorityBoost for smoother frame pacing without touching process memory.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant={boosterEnabled ? 'primary' : 'outline'}
+              size="sm"
+              disabled={!isHost || boosterBusy || boosterEnabled}
+              onClick={() => void handleToggleBooster(true)}
+            >
+              On
+            </Button>
+            <Button
+              type="button"
+              variant={!boosterEnabled ? 'danger' : 'outline'}
+              size="sm"
+              disabled={!isHost || boosterBusy || !boosterEnabled}
+              onClick={() => void handleToggleBooster(false)}
+            >
+              Off
+            </Button>
+          </div>
+        </div>
+      </Card>
 
       {activeDoc && !activeDoc.isSupportedVersion ? (
         <Card className="border-danger/40 bg-danger/10 p-5 text-xs text-red-200">

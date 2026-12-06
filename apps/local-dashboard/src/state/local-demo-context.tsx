@@ -7,6 +7,7 @@ import {
   type AgentStatusDto,
   type AgentUpdateStatusDto,
   type AgentVersionDto,
+  type BoosterStatusDto,
   type ConfigBackupDto,
   ConfigurationBackupDto,
   DetectedEmulatorDto,
@@ -111,6 +112,8 @@ interface LocalDemoContextValue {
   // Phase 6 Live Optimization, Configuration & Backups
   optimizationProfiles: OptimizationProfileSpecDto[];
   optimizationStatus: SystemOptimizationStatusDto | null;
+  boosterStatus: BoosterStatusDto | null;
+  toggleBooster: (enabled: boolean) => Promise<BoosterStatusDto>;
   liveBackups: ConfigurationBackupDto[];
   configDocuments: Record<string, EmulatorConfigurationDocumentDto>;
   loadEmulatorConfig: (emulatorId: string) => Promise<EmulatorConfigurationDocumentDto>;
@@ -194,6 +197,7 @@ export function LocalDemoProvider({ children }: { children: React.ReactNode }) {
   const [pairedClients, setPairedClients] = React.useState<PairedClientDto[]>([]);
   const [optimizationProfiles, setOptimizationProfiles] = React.useState<OptimizationProfileSpecDto[]>([]);
   const [optimizationStatus, setOptimizationStatus] = React.useState<SystemOptimizationStatusDto | null>(null);
+  const [boosterStatus, setBoosterStatus] = React.useState<BoosterStatusDto | null>(null);
   const [liveBackups, setLiveBackups] = React.useState<ConfigurationBackupDto[]>([]);
   const [configDocuments, setConfigDocuments] = React.useState<Record<string, EmulatorConfigurationDocumentDto>>({});
   const [liveLicenseStatus, setLiveLicenseStatus] = React.useState<AgentLicenseStatusDto | null>(null);
@@ -242,24 +246,27 @@ export function LocalDemoProvider({ children }: { children: React.ReactNode }) {
 
   const refreshOptimizationState = React.useCallback(async () => {
     const api = clientRef.current;
-    const [profs, status, bkps] = await Promise.all([
+    const [profs, status, bkps, booster] = await Promise.all([
       api.getOptimizationProfiles(),
       api.getOptimizationStatus(),
       api.listBackups(),
+      api.getBoosterStatus().catch(() => null),
     ]);
     setOptimizationProfiles(profs);
     setOptimizationStatus(status);
     setLiveBackups(bkps);
+    if (booster) setBoosterStatus(booster);
   }, []);
 
   const refreshAuthenticatedData = React.useCallback(async () => {
     const api = clientRef.current;
-    const [snapshot, devices, profs, optStatus, bkps] = await Promise.all([
+    const [snapshot, devices, profs, optStatus, bkps, booster] = await Promise.all([
       api.getTelemetrySnapshot(),
       api.listPairedDevices(),
       api.getOptimizationProfiles(),
       api.getOptimizationStatus(),
       api.listBackups(),
+      api.getBoosterStatus().catch(() => null),
     ]);
 
     setAgentStatus(snapshot.agentStatus);
@@ -270,6 +277,7 @@ export function LocalDemoProvider({ children }: { children: React.ReactNode }) {
     setOptimizationProfiles(profs);
     setOptimizationStatus(optStatus);
     setLiveBackups(bkps);
+    if (booster) setBoosterStatus(booster);
 
     try {
       const [vers, lic, upd] = await Promise.all([
@@ -577,6 +585,34 @@ export function LocalDemoProvider({ children }: { children: React.ReactNode }) {
     return clientRef.current.previewOptimization(payload);
   };
 
+  const toggleBooster = async (enabled: boolean) => {
+    if (isDemoMode) {
+      const next: BoosterStatusDto = {
+        enabled,
+        priorityMode: enabled ? 'AboveNormal' : 'Normal',
+        activeEmulatorProcessCount: 0,
+        boostedProcessIds: [],
+        lastAppliedAt: new Date().toISOString(),
+        summary: enabled
+          ? 'Booster ON — Ready to apply AboveNormal CPU priority automatically when your emulator runs.'
+          : 'Booster OFF — Running emulators use standard Normal Windows CPU scheduling.',
+      };
+      setBoosterStatus(next);
+      pushToast({ tone: enabled ? 'success' : 'info', title: enabled ? 'Booster Turned ON' : 'Booster Turned OFF' });
+      return next;
+    }
+
+    const res = await clientRef.current.setBoosterEnabled(enabled);
+    setBoosterStatus(res);
+    pushToast({
+      tone: res.enabled ? 'success' : 'info',
+      title: res.enabled ? 'Emulator Booster Turned ON' : 'Emulator Booster Turned OFF',
+      description: res.summary,
+    });
+    pushActivity('optimization', `Booster ${res.enabled ? 'Enabled' : 'Disabled'}`, res.summary, res.enabled ? 'success' : 'info');
+    return res;
+  };
+
   const applyOptimization = async (payload: {
     emulatorId: string;
     instanceId: string;
@@ -742,6 +778,8 @@ export function LocalDemoProvider({ children }: { children: React.ReactNode }) {
         controlEmulator,
         optimizationProfiles,
         optimizationStatus,
+        boosterStatus,
+        toggleBooster,
         liveBackups,
         configDocuments,
         loadEmulatorConfig,

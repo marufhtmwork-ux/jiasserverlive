@@ -5,6 +5,7 @@ using System.Text.Json;
 using Jiass.Agent.Configuration;
 using Jiass.Agent.Contracts;
 using Jiass.Agent.Emulators.Management;
+using Jiass.Agent.Emulators.Optimization;
 using Jiass.Agent.Security;
 using Jiass.Agent.Services;
 using Microsoft.Extensions.Options;
@@ -281,6 +282,7 @@ public sealed class TelemetryBroadcastWorker : BackgroundService
     private readonly LanNetworkService _lanService;
     private readonly AgentRuntimeState _runtimeState;
     private readonly IOptions<AgentOptions> _options;
+    private readonly EmulatorBoosterService? _booster;
 
     public TelemetryBroadcastWorker(
         TelemetryWebSocketManager wsManager,
@@ -288,7 +290,8 @@ public sealed class TelemetryBroadcastWorker : BackgroundService
         EmulatorDetectionCacheService emulatorCache,
         LanNetworkService lanService,
         AgentRuntimeState runtimeState,
-        IOptions<AgentOptions> options)
+        IOptions<AgentOptions> options,
+        EmulatorBoosterService? booster = null)
     {
         _wsManager = wsManager;
         _sampler = sampler;
@@ -296,6 +299,7 @@ public sealed class TelemetryBroadcastWorker : BackgroundService
         _lanService = lanService;
         _runtimeState = runtimeState;
         _options = options;
+        _booster = booster;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -332,6 +336,11 @@ public sealed class TelemetryBroadcastWorker : BackgroundService
 
                 var system = _sampler.Sample();
                 var emulators = await _emulatorCache.GetCatalogAsync(stoppingToken);
+                if (_booster?.IsEnabled == true)
+                {
+                    _booster.ReconcileCatalog(emulators, forceApplyIfEnabled: true);
+                }
+
                 var payload = new TelemetrySnapshotPayloadDto(status, system, emulators, netStatus);
                 var evt = new TelemetryWsEventDto("telemetry.snapshot", DateTimeOffset.UtcNow.ToString("O"), payload);
 

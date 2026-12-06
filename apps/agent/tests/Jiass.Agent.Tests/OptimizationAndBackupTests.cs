@@ -334,10 +334,12 @@ public sealed class OptimizationAndBackupTests
         builder.Services.AddSingleton<IExecutableMetadataReader>(meta);
         builder.Services.AddSingleton<IProcessInspector>(inspector);
         builder.Services.AddSingleton<IProcessController, FakeProcessController>();
+        builder.Services.AddSingleton<IBoosterProcessTuner, FakeBoosterProcessTuner>();
         builder.Services.AddSingleton<IFileContentStore>(fileStore);
         builder.Services.AddSingleton<IEmulatorDetectionAdapter, BlueStacksDetectionAdapter>();
         builder.Services.AddSingleton<EmulatorDetectionEngine>();
         builder.Services.AddSingleton<EmulatorDetectionCacheService>();
+        builder.Services.AddSingleton<EmulatorBoosterService>();
         builder.Services.AddSingleton<ILocalRequestAuthorizer, Phase5SessionProcessAuthorizer>();
         builder.Services.AddSingleton<EmulatorProcessManager>();
         builder.Services.AddSingleton<IEmulatorConfigurationAdapter, BlueStacksConfigurationAdapter>();
@@ -415,6 +417,34 @@ public sealed class OptimizationAndBackupTests
             badDel.Headers.Add("X-CSRF-Token", hostCsrf);
             Assert.Equal(HttpStatusCode.BadRequest, (await hostHttp.SendAsync(badDel)).StatusCode);
 
+            // 6. Booster On/Off endpoints work from both Host & paired Mobile with persistence + CSRF check
+            var boosterInit = await hostHttp.GetFromJsonAsync<ApiEnvelope<BoosterStatusDto>>("/api/agent/optimization/booster", JsonOptions);
+            Assert.False(boosterInit!.Data!.Enabled);
+            Assert.Equal("Normal", boosterInit.Data.PriorityMode);
+
+            using var noCsrfBooster = new HttpRequestMessage(HttpMethod.Post, "/api/agent/optimization/booster");
+            noCsrfBooster.Content = JsonContent.Create(new BoosterToggleRequestDto(true));
+            Assert.Equal(HttpStatusCode.Forbidden, (await hostHttp.SendAsync(noCsrfBooster)).StatusCode);
+
+            using var enableBooster = new HttpRequestMessage(HttpMethod.Post, "/api/agent/optimization/booster");
+            enableBooster.Headers.Add("Cookie", $"{AgentSessionStore.SessionCookieName}={lanToken}");
+            enableBooster.Headers.Add("X-CSRF-Token", lanSess.CsrfToken);
+            enableBooster.Content = JsonContent.Create(new BoosterToggleRequestDto(true));
+            var boosterOnResp = await lanHttp.SendAsync(enableBooster);
+            Assert.Equal(HttpStatusCode.OK, boosterOnResp.StatusCode);
+            var boosterOn = await boosterOnResp.Content.ReadFromJsonAsync<ApiEnvelope<BoosterStatusDto>>(JsonOptions);
+            Assert.True(boosterOn!.Data!.Enabled);
+            Assert.Equal("AboveNormal", boosterOn.Data.PriorityMode);
+
+            using var disableBooster = new HttpRequestMessage(HttpMethod.Post, "/api/agent/optimization/booster");
+            disableBooster.Headers.Add("X-CSRF-Token", hostCsrf);
+            disableBooster.Content = JsonContent.Create(new BoosterToggleRequestDto(false));
+            var boosterOffResp = await hostHttp.SendAsync(disableBooster);
+            Assert.Equal(HttpStatusCode.OK, boosterOffResp.StatusCode);
+            var boosterOff = await boosterOffResp.Content.ReadFromJsonAsync<ApiEnvelope<BoosterStatusDto>>(JsonOptions);
+            Assert.False(boosterOff!.Data!.Enabled);
+            Assert.Equal("Normal", boosterOff.Data.PriorityMode);
+
             await app.StopAsync();
         }
         finally
@@ -491,5 +521,74 @@ public sealed class OptimizationAndBackupTests
     {
         public event EventHandler? NetworkChanged { add { } remove { } }
         public IReadOnlyList<ObservedNetworkInterface> GetInterfaces() => [];
+    }
+
+    [Fact]
+    public async Task EmulatorBoosterService_AppliesAndRestoresPriorityAndPersistsPreference()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), "jiass-booster-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+
+        try
+        {
+            var registry = new FakeRegistryReader();
+            var fs = new FakeFileSystemReader();
+            var meta = new FakeExecutableMetadataReader();
+            var inspector = new FakeProcessInspector();
+            var tuner = new FakeBoosterProcessTuner();
+
+            registry.AddValues(RegistryHive.LocalMachine, RegistryView.Registry64, @"SOFTWARE\BlueStacks_nxt",
+                new Dictionary<string, string?>
+                {
+                    ["InstallDir"] = @"D:\Emulators\BlueStacks_nxt",
+                    ["DataDir"] = @"D:\Data\BlueStacks_nxt\Engine",
+                    ["Version"] = "5.21.0.1"
+                });
+            fs.AddFile(@"D:\Emulators\BlueStacks_nxt\HD-Player.exe");
+            meta.SetMetadata(@"D:\Emulators\BlueStacks_nxt\HD-Player.exe",
+                new ExecutableMetadataResult(true, false, "BlueStacks", "BlueStack Systems", "BlueStacks", "5.21.0.1", "5.21.0.1", "Now.gg, INC", true));
+            inspector.Processes.Add(new ObservedProcessRecord(9911, "HD-Player", @"D:\Emulators\BlueStacks_nxt\HD-Player.exe", DateTimeOffset.UtcNow, 1, true, true, false));
+
+            var opts = Options.Create(new AgentOptions { DataDirectory = tempDir });
+            var paths = AgentStoragePaths.Resolve(opts.Value);
+            paths.TryEnsureDirectories(out _);
+
+            var detEngine = new EmulatorDetectionEngine(
+                [new BlueStacksDetectionAdapter(registry, fs, meta)],
+                inspector, fs, new AgentRuntimeState(), opts, NullLogger<EmulatorDetectionEngine>.Instance);
+            using var cache = new EmulatorDetectionCacheService(detEngine, opts, NullLogger<EmulatorDetectionCacheService>.Instance);
+
+            var booster = new EmulatorBoosterService(cache, tuner, paths, NullLogger<EmulatorBoosterService>.Instance);
+            Assert.False(booster.IsEnabled);
+
+            var onStatus = await booster.SetEnabledAsync(true, CancellationToken.None);
+            Assert.True(onStatus.Enabled);
+            Assert.Equal("AboveNormal", onStatus.PriorityMode);
+            Assert.Equal([9911], onStatus.BoostedProcessIds);
+            Assert.True(tuner.AppliedStates[9911]);
+
+            var reloaded = new EmulatorBoosterService(cache, tuner, paths, NullLogger<EmulatorBoosterService>.Instance);
+            Assert.True(reloaded.IsEnabled);
+
+            var offStatus = await reloaded.SetEnabledAsync(false, CancellationToken.None);
+            Assert.False(offStatus.Enabled);
+            Assert.Equal("Normal", offStatus.PriorityMode);
+            Assert.Empty(offStatus.BoostedProcessIds);
+            Assert.False(tuner.AppliedStates[9911]);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) try { Directory.Delete(tempDir, recursive: true); } catch (IOException) { }
+        }
+    }
+
+    private sealed class FakeBoosterProcessTuner : IBoosterProcessTuner
+    {
+        public Dictionary<int, bool> AppliedStates { get; } = [];
+        public bool TrySetProcessPriority(int processId, string expectedExecutablePath, bool highResponsiveness)
+        {
+            AppliedStates[processId] = highResponsiveness;
+            return true;
+        }
     }
 }

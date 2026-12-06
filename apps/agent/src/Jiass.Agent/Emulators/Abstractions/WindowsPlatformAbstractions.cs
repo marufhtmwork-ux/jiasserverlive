@@ -636,6 +636,49 @@ public sealed class WindowsProcessController : IProcessController
     }
 }
 
+public sealed class WindowsBoosterProcessTuner : IBoosterProcessTuner
+{
+    public bool TrySetProcessPriority(int processId, string expectedExecutablePath, bool highResponsiveness)
+    {
+        if (!OperatingSystem.IsWindows() || processId <= 0 || string.IsNullOrWhiteSpace(expectedExecutablePath))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var proc = Process.GetProcessById(processId);
+            if (proc.HasExited)
+            {
+                return false;
+            }
+
+            var actualPath = proc.MainModule?.FileName;
+            if (string.IsNullOrWhiteSpace(actualPath) ||
+                !string.Equals(
+                    Path.GetFullPath(actualPath),
+                    Path.GetFullPath(expectedExecutablePath),
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            var targetPriority = highResponsiveness ? ProcessPriorityClass.AboveNormal : ProcessPriorityClass.Normal;
+            if (proc.PriorityClass != targetPriority)
+            {
+                proc.PriorityClass = targetPriority;
+            }
+
+            proc.PriorityBoostEnabled = true;
+            return true;
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception or NotSupportedException)
+        {
+            return false;
+        }
+    }
+}
+
 public sealed class WindowsFileContentStore : IFileContentStore
 {
     public bool FileExists(string path) => !string.IsNullOrWhiteSpace(path) && File.Exists(path);

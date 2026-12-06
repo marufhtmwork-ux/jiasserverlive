@@ -134,11 +134,13 @@ builder.Services.AddSingleton<IFileSystemReader, WindowsFileSystemReader>();
 builder.Services.AddSingleton<IExecutableMetadataReader, WindowsExecutableMetadataReader>();
 builder.Services.AddSingleton<IProcessInspector, WindowsProcessInspector>();
 builder.Services.AddSingleton<IProcessController, WindowsProcessController>();
+builder.Services.AddSingleton<IBoosterProcessTuner, WindowsBoosterProcessTuner>();
 builder.Services.AddSingleton<IFileContentStore, WindowsFileContentStore>();
 builder.Services.AddSingleton<IEmulatorDetectionAdapter, BlueStacksDetectionAdapter>();
 builder.Services.AddSingleton<IEmulatorDetectionAdapter, MsiAppPlayerDetectionAdapter>();
 builder.Services.AddSingleton<EmulatorDetectionEngine>();
 builder.Services.AddSingleton<EmulatorDetectionCacheService>();
+builder.Services.AddSingleton<EmulatorBoosterService>();
 builder.Services.AddSingleton<ILocalRequestAuthorizer, Phase5SessionProcessAuthorizer>();
 builder.Services.AddSingleton<EmulatorProcessManager>();
 

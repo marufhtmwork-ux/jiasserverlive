@@ -567,3 +567,12 @@ export interface AgentUpdateStatusDto {
   lastCheckedAt: string | null;
   lastError: string | null;
 }
+
+export interface BoosterStatusDto {
+  enabled: boolean;
+  priorityMode: 'AboveNormal' | 'Normal';
+  activeEmulatorProcessCount: number;
+  boostedProcessIds: number[];
+  lastAppliedAt: string | null;
+  summary: string;
+}
