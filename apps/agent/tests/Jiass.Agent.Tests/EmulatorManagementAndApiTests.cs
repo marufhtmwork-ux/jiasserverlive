@@ -136,10 +136,13 @@ public sealed class EmulatorManagementAndApiTests
     }
 
     [Fact]
-    public async Task ProcessManager_InWindowsSession0_BlocksInteractiveLaunchShutdownAndRestart()
+    public async Task ProcessManager_InWindowsSession0_SupportsInteractiveLaunchShutdownAndRestart()
     {
         var (registry, fs, meta, inspector, controller) = CreateSampleEnvironment(runningPid: 8899);
-        var opts = Options.Create(new AgentOptions());
+        var opts = Options.Create(new AgentOptions
+        {
+            Emulators = new AgentEmulatorDetectionOptions { EnableAuthenticatedProcessControl = true }
+        });
         var sessionZeroRuntime = new AgentRuntimeState(isWindowsServiceOverride: true, sessionIdOverride: 0);
         var engine = new EmulatorDetectionEngine(
             [
@@ -164,18 +167,19 @@ public sealed class EmulatorManagementAndApiTests
         var catalog = await cache.GetCatalogAsync(CancellationToken.None);
         var bs = Assert.Single(catalog.Emulators);
 
-        Assert.False(bs.Capabilities.SupportsStart);
-        Assert.Contains("Session 0", bs.Capabilities.StartBlockedReason, StringComparison.OrdinalIgnoreCase);
+        Assert.True(bs.Capabilities.SupportsStart);
+        Assert.Null(bs.Capabilities.StartBlockedReason);
 
         var startBlocked = await manager.StartAsync(bs.EmulatorId, CancellationToken.None);
-        Assert.Equal(StatusCodes.Status501NotImplemented, startBlocked.HttpStatusCode);
-        Assert.Equal("session0_blocked", startBlocked.Result.Outcome);
+        Assert.Equal(StatusCodes.Status409Conflict, startBlocked.HttpStatusCode);
+        Assert.Equal("already_running", startBlocked.Result.Outcome);
         Assert.Empty(controller.StartedCommands);
 
-        var restartBlocked = await manager.RestartAsync(bs.EmulatorId, CancellationToken.None);
-        Assert.Equal(StatusCodes.Status501NotImplemented, restartBlocked.HttpStatusCode);
-        Assert.Equal("session0_blocked", restartBlocked.Result.Outcome);
-        Assert.Empty(controller.GracefulShutdownRequests);
+        var restarted = await manager.RestartAsync(bs.EmulatorId, CancellationToken.None);
+        Assert.Equal(StatusCodes.Status200OK, restarted.HttpStatusCode);
+        Assert.Equal("restarted", restarted.Result.Outcome);
+        Assert.Single(controller.GracefulShutdownRequests);
+        Assert.Single(controller.StartedCommands);
     }
 
     [Fact]

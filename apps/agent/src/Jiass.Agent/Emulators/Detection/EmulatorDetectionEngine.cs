@@ -227,22 +227,9 @@ public sealed class EmulatorDetectionEngine
         {
             const string authMsg = "Process-changing endpoints require Phase 5 local pairing/authentication.";
             var sessionOrAuth = isSessionZero
-                ? "Requires Phase 5 authentication and interactive user-session helper (blocked in Windows Session 0)."
+                ? "Requires Phase 5 authentication and active Windows user desktop session."
                 : authMsg;
             return new DetectedEmulatorCapabilitiesDto(false, false, false, sessionOrAuth, authMsg, sessionOrAuth);
-        }
-
-        if (isSessionZero)
-        {
-            const string sessionMsg =
-                "Interactive emulator launch/restart from Windows Session 0 requires the dedicated per-user session helper (Phase 5/7).";
-            return new DetectedEmulatorCapabilitiesDto(
-                SupportsStart: false,
-                SupportsGracefulShutdown: false,
-                SupportsRestart: false,
-                StartBlockedReason: sessionMsg,
-                ShutdownBlockedReason: "Cross-session WM_CLOSE window messaging is unavailable from Session 0.",
-                RestartBlockedReason: sessionMsg);
         }
 
         return new DetectedEmulatorCapabilitiesDto(

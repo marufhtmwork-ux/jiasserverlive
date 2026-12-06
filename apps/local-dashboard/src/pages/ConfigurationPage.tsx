@@ -22,7 +22,7 @@ export function ConfigurationPage() {
   } = useLocalDemo();
 
   const emulators = React.useMemo(() => liveCatalog?.emulators ?? [], [liveCatalog?.emulators]);
-  const isHost = Boolean(session?.canControlProcesses && session.clientType === 'host');
+  const isHost = Boolean(session?.canControlProcesses);
 
   const [selectedEmulatorId, setSelectedEmulatorId] = React.useState(emulators[0]?.emulatorId ?? '');
   const [selectedInstanceId, setSelectedInstanceId] = React.useState('Pie64');
@@ -321,7 +321,7 @@ export function ConfigurationPage() {
         open={previewOpen}
         onClose={() => setPreviewOpen(false)}
         title="Configuration Diff Preview"
-        description="Review exact values before applying. Requires Host PC authorization and stopped emulator."
+        description="Review exact values before applying. Requires authenticated session and stopped emulator."
         footer={
           <>
             <Button variant="outline" onClick={() => setPreviewOpen(false)}>
@@ -346,7 +346,7 @@ export function ConfigurationPage() {
             ) : null}
             {!isHost ? (
               <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-amber-100">
-                Configuration mutations require the Windows Host PC browser (`127.0.0.1`).
+                Authentication required to apply configuration mutations.
               </div>
             ) : null}
             <div className="space-y-1.5">

@@ -505,6 +505,11 @@ public sealed class WindowsProcessController : IProcessController
             return new ProcessLaunchOutcome(false, null, "Validated executable does not exist.");
         }
 
+        if (OperatingSystem.IsWindows() && Process.GetCurrentProcess().SessionId == 0)
+        {
+            return InteractiveSessionHelper.LaunchInActiveUserSession(validatedExecutablePath, workingDirectory);
+        }
+
         try
         {
             var startInfo = new ProcessStartInfo
@@ -566,7 +571,31 @@ public sealed class WindowsProcessController : IProcessController
                     "Live process executable path does not match expected installation.");
             }
 
-            if (proc.MainWindowHandle == nint.Zero || !proc.CloseMainWindow())
+            if (OperatingSystem.IsWindows() &&
+                Process.GetCurrentProcess().SessionId == 0 &&
+                proc.SessionId > 0)
+            {
+                var crossSession = await InteractiveSessionHelper.TryCloseMainWindowAcrossSessionAsync(
+                    processId,
+                    proc.SessionId,
+                    expectedExecutablePath,
+                    cancellationToken);
+
+                if (crossSession.AlreadyExited)
+                {
+                    return new ProcessShutdownOutcome(true, true, false);
+                }
+
+                if (!crossSession.Dispatched)
+                {
+                    return new ProcessShutdownOutcome(
+                        false,
+                        false,
+                        false,
+                        crossSession.ErrorMessage ?? "Graceful window close failed across user session.");
+                }
+            }
+            else if (proc.MainWindowHandle == nint.Zero || !proc.CloseMainWindow())
             {
                 return new ProcessShutdownOutcome(
                     false,

@@ -198,7 +198,7 @@ public sealed class TelemetryWebSocketManager : IDisposable
             Type: "pairing.approval_requested",
             Timestamp: DateTimeOffset.UtcNow.ToString("O"),
             Data: approval);
-        _ = BroadcastEventAsync(evt, hostOnly: true);
+        _ = BroadcastEventAsync(evt, hostOnly: false);
     }
 
     private void OnNetworkStatusChanged(object? sender, NetworkStatusDto status)
@@ -218,7 +218,7 @@ public sealed class TelemetryWebSocketManager : IDisposable
             Type: "network.status_changed",
             Timestamp: DateTimeOffset.UtcNow.ToString("O"),
             Data: status);
-        _ = BroadcastEventAsync(evt, hostOnly: true);
+        _ = BroadcastEventAsync(evt, hostOnly: false);
     }
 
     private static async Task SendJsonToClientAsync(ConnectedClient client, string json, CancellationToken ct)

@@ -130,7 +130,7 @@ export function UserManualContent({ inPortal = false }: { inPortal?: boolean }) 
           <div className="flex items-center justify-between gap-2">
             <CardTitle className="flex items-center gap-2 text-base">
               <Download className="h-4 w-4 text-secondary" />
-              Step 2 — Install JIASS Windows Agent (`v1.0.0`, Windows 10/11 x64)
+              Step 2 — Install JIASS Windows Agent (`v1.0.1`, Windows 10/11 x64)
             </CardTitle>
             <Badge variant="secondary">Host Windows PC</Badge>
           </div>
@@ -138,7 +138,8 @@ export function UserManualContent({ inPortal = false }: { inPortal?: boolean }) 
         <CardContent className="space-y-3 text-sm text-text-secondary">
           <ol className="list-inside list-decimal space-y-1.5">
             <li>
-              Download <code className="font-mono text-white">JiassEmulatorOptimizer-1.0.0-win-x64.msi</code> from{' '}
+              Download the latest <code className="font-mono text-white">.msi</code> installer (e.g.{' '}
+              <code className="font-mono text-white">JiassEmulatorOptimizer-1.0.1-win-x64.msi</code>) from{' '}
               <Link href="/dashboard/download" className="font-medium text-secondary underline">
                 Agent Download
               </Link>{' '}
@@ -303,10 +304,10 @@ export function UserManualContent({ inPortal = false }: { inPortal?: boolean }) 
             <div className="flex items-start gap-2 rounded-lg border border-border bg-canvas-elevated p-3">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" />
               <span>
-                <strong className="text-white">Host PC vs LAN Permissions:</strong> Paired phones/laptops can inspect
-                live CPU/RAM/GPU telemetry, view emulator status, and preview configs (read-only). Emulator
-                Start/Shutdown, config Apply/Restore, and pairing approvals remain Host PC (
-                <code className="font-mono">127.0.0.1:4545</code>) only for security.
+                <strong className="text-white">Full Control on All Paired Devices:</strong> Once connected via the
+                6-digit pairing code, Desktop, Laptop, and Phone sessions share identical read &amp; write access —
+                Start/Restart/Shutdown emulators, apply/restore optimizations, manage backups, and approve devices from
+                any paired screen. Keep LAN Mode disabled on untrusted Public Wi-Fi.
               </span>
             </div>
             <div className="flex items-start gap-2 rounded-lg border border-border bg-canvas-elevated p-3">

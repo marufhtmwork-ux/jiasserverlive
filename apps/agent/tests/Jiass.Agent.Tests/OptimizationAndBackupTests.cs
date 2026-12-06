@@ -375,9 +375,9 @@ public sealed class OptimizationAndBackupTests
             var hostSess = await hostSessResp.Content.ReadFromJsonAsync<ApiEnvelope<AgentSessionDto>>(JsonOptions);
             var hostCsrf = hostSess!.Data!.CsrfToken!;
 
-            // 3. Remote paired LAN user CANNOT apply, rollback, or restore!
+            // 3. Remote paired LAN user CAN apply optimization (full Read+Write parity across all paired devices)!
             var sessions = app.Services.GetRequiredService<AgentSessionStore>();
-            var (lanSess, lanToken) = sessions.CreateSession("mobile", "Phone", "Chrome", "192.168.1.40", false, false);
+            var (lanSess, lanToken) = sessions.CreateSession("mobile", "Phone", "Chrome", "192.168.1.40", true, true);
             using var lanHandler = new HttpClientHandler { UseCookies = false };
             using var lanHttp = new HttpClient(lanHandler) { BaseAddress = new Uri($"http://127.0.0.1:{port}") };
 
@@ -385,8 +385,8 @@ public sealed class OptimizationAndBackupTests
             lanApply.Headers.Add("Cookie", $"{AgentSessionStore.SessionCookieName}={lanToken}");
             lanApply.Headers.Add("X-CSRF-Token", lanSess.CsrfToken);
             lanApply.Content = JsonContent.Create(new OptimizationApplyRequestDto(bsId, "Pie64", "balanced", null, true));
-            var lanBlocked = await lanHttp.SendAsync(lanApply);
-            Assert.Equal(HttpStatusCode.Forbidden, lanBlocked.StatusCode);
+            var lanAllowed = await lanHttp.SendAsync(lanApply);
+            Assert.Equal(HttpStatusCode.OK, lanAllowed.StatusCode);
 
             // 4. Host missing confirmation -> 400 VALIDATION_ERROR
             using var noConfirm = new HttpRequestMessage(HttpMethod.Post, "/api/agent/optimization/apply");

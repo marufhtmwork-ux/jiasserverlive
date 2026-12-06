@@ -17,6 +17,11 @@ using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting.WindowsServices;
 using Microsoft.Extensions.Options;
 
+if (args.Length >= 2 && string.Equals(args[0], "--close-window", StringComparison.Ordinal))
+{
+    return InteractiveSessionHelper.RunCloseWindowHelper(args);
+}
+
 var contentRoot = WindowsServiceHelpers.IsWindowsService()
     ? AppContext.BaseDirectory
     : Directory.GetCurrentDirectory();
@@ -232,5 +237,6 @@ if (Directory.Exists(wwwrootPath))
 }
 
 app.Run();
+return 0;
 
 public partial class Program;

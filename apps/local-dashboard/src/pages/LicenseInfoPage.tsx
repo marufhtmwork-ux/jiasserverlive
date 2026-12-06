@@ -13,7 +13,7 @@ export function LicenseInfoPage() {
     deactivateLiveLicense,
   } = useLocalDemo();
 
-  const isHost = Boolean(session?.canManagePairing && session.clientType === 'host');
+  const isHost = Boolean(session?.canManagePairing);
   const [licenseKeyInput, setLicenseKeyInput] = React.useState('');
   const [busy, setBusy] = React.useState(false);
   const [confirmDeactivate, setConfirmDeactivate] = React.useState(false);
@@ -156,7 +156,7 @@ export function LicenseInfoPage() {
           </form>
         ) : (
           <p className="mt-5 border-t border-border pt-4 text-xs text-text-muted">
-            License activation and deactivation can only be performed from the Host Windows PC browser.
+            Authenticated device access is required for license activation and deactivation.
           </p>
         )}
 

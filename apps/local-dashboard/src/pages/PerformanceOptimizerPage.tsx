@@ -39,7 +39,7 @@ export function PerformanceOptimizerPage() {
   } = useLocalDemo();
 
   const emulators = React.useMemo(() => liveCatalog?.emulators ?? [], [liveCatalog?.emulators]);
-  const isHost = Boolean(session?.canControlProcesses && session.clientType === 'host');
+  const isHost = Boolean(session?.canControlProcesses);
 
   const [selectedEmulatorId, setSelectedEmulatorId] = React.useState(emulators[0]?.emulatorId ?? '');
   const [selectedInstanceId, setSelectedInstanceId] = React.useState('Pie64');
@@ -176,7 +176,7 @@ export function PerformanceOptimizerPage() {
 
       {!isHost ? (
         <Card className="border-warning/35 bg-warning/10 p-4 text-xs text-amber-100">
-          Remote paired LAN clients can inspect current settings and preview diffs, while configuration writes and restores remain restricted to the Windows Host PC (`127.0.0.1`).
+          Authenticate or connect via LAN pairing to apply optimizations and restore backups.
         </Card>
       ) : null}
 

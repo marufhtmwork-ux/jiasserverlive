@@ -10,7 +10,7 @@ function EmulatorCard({ emu }: { emu: DetectedEmulatorDto }) {
   const [confirmAction, setConfirmAction] = React.useState<'shutdown' | 'restart' | null>(null);
   const [busy, setBusy] = React.useState(false);
 
-  const isHost = Boolean(session?.canControlProcesses && session.clientType === 'host');
+  const canControl = Boolean(session?.canControlProcesses);
   const isRunning = emu.runningStatus === 'running';
 
   const runAction = async (action: 'start' | 'shutdown' | 'restart') => {
@@ -86,11 +86,11 @@ function EmulatorCard({ emu }: { emu: DetectedEmulatorDto }) {
           </div>
         ) : null}
 
-        {!isHost ? (
+        {!canControl ? (
           <div className="flex items-start gap-2 rounded-lg border border-warning/35 bg-warning/10 p-3 text-xs text-amber-100">
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
             <span>
-              Remote LAN clients are read-only for emulator process actions until the interactive user-session helper is verified.
+              Authenticated session required to run emulator process controls.
             </span>
           </div>
         ) : !emu.capabilities.supportsStart && emu.capabilities.startBlockedReason ? (
@@ -104,7 +104,7 @@ function EmulatorCard({ emu }: { emu: DetectedEmulatorDto }) {
       <div className="mt-5 flex flex-wrap gap-2.5 border-t border-border pt-4">
         <Button
           variant="primary"
-          disabled={busy || !isHost || !emu.capabilities.supportsStart || isRunning}
+          disabled={busy || !canControl || !emu.capabilities.supportsStart || isRunning}
           onClick={() => void runAction('start')}
         >
           <Play className="h-4 w-4" />
@@ -113,7 +113,7 @@ function EmulatorCard({ emu }: { emu: DetectedEmulatorDto }) {
 
         <Button
           variant="secondary"
-          disabled={busy || !isHost || !emu.capabilities.supportsRestart}
+          disabled={busy || !canControl || !emu.capabilities.supportsRestart}
           onClick={() => setConfirmAction('restart')}
         >
           <RotateCw className="h-4 w-4" />
@@ -122,7 +122,7 @@ function EmulatorCard({ emu }: { emu: DetectedEmulatorDto }) {
 
         <Button
           variant="danger"
-          disabled={busy || !isHost || !emu.capabilities.supportsGracefulShutdown || !isRunning}
+          disabled={busy || !canControl || !emu.capabilities.supportsGracefulShutdown || !isRunning}
           onClick={() => setConfirmAction('shutdown')}
         >
           <Square className="h-3.5 w-3.5" />

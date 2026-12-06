@@ -439,14 +439,14 @@ public sealed class PairingManager
             target.Completed = true;
         }
 
-        // Issue fresh rotated session with LAN-scoped permissions (no host pairing control, no Session 0 control).
+        // Issue fresh rotated session with full Read + Write parity across all paired devices.
         var (session, plaintextToken) = _sessionStore.CreateSession(
             clientType: target.ClientType,
             deviceLabel: target.DeviceLabel,
             browserSummary: target.BrowserSummary,
             ipAddress: target.RemoteIp,
-            canManagePairing: false,
-            canControlProcesses: false);
+            canManagePairing: true,
+            canControlProcesses: true);
 
         return (
             StatusCodes.Status200OK,

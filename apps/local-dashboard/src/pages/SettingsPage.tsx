@@ -51,7 +51,7 @@ export function SettingsPage() {
               <p className="text-sm font-medium text-white">Enable Private LAN Control Access</p>
               <p className="text-xs text-text-secondary">
                 Allows paired laptops and phones on Private IPv4 interfaces to connect to port {settings.port}.
-                {!isHost ? ' (Host PC only)' : ''}
+                {!isHost ? ' (Authenticated session required)' : ''}
               </p>
             </div>
             <input

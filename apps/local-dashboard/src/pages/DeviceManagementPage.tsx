@@ -119,7 +119,7 @@ export function DeviceManagementPage() {
 
       {!isHost ? (
         <Card className="border-warning/35 bg-warning/10 p-4 text-xs text-amber-100">
-          You are viewing from a paired remote device. Only the Windows Host PC (`127.0.0.1`) can toggle LAN mode, generate pairing codes, approve new devices, or revoke sessions.
+          Authenticate or complete LAN pairing to manage network settings, approve devices, or revoke sessions.
         </Card>
       ) : null}
 

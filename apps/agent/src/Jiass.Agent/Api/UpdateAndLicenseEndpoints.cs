@@ -212,13 +212,13 @@ public static class UpdateAndLicenseEndpoints
             return true;
         }
 
-        if (requireHost && (!session.CanControlProcesses || !string.Equals(session.ClientType, "host", StringComparison.Ordinal)))
+        if (requireHost && !session.CanControlProcesses)
         {
             failure = Failure(
                 ctx,
                 StatusCodes.Status403Forbidden,
                 ApiErrorCodes.AuthForbidden,
-                "License and update management actions are restricted to the authenticated Windows Host PC session.");
+                "Authenticated device permissions are required for license and update management actions.");
             return true;
         }
 

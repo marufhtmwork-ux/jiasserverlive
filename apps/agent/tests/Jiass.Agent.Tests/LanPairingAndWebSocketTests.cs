@@ -224,8 +224,8 @@ public sealed class LanPairingAndWebSocketTests
             Assert.Equal("approved", doneOutcome?.Status);
             Assert.NotNull(issuedSession);
             Assert.NotNull(token);
-            Assert.False(issuedSession!.CanManagePairing);
-            Assert.False(issuedSession.CanControlProcesses);
+            Assert.True(issuedSession!.CanManagePairing);
+            Assert.True(issuedSession.CanControlProcesses);
 
             // Token resolves now; revoking invalidates immediately; expiration invalidates automatically
             Assert.NotNull(sessions.ResolveByToken(token));
@@ -345,19 +345,25 @@ public sealed class LanPairingAndWebSocketTests
             var lanEnabledResp = await http.SendAsync(lanEnableReq);
             Assert.Equal(HttpStatusCode.OK, lanEnabledResp.StatusCode);
 
-            // 3. Pair a mobile LAN client through API + Host explicit approval
+            // 3. Pair a mobile LAN client through API + Host explicit approval -> full Read + Write access
             var sessions = app.Services.GetRequiredService<AgentSessionStore>();
-            var (lanSession, lanPlainToken) = sessions.CreateSession("mobile", "Phone Test", "Safari", "192.168.1.42", false, false);
+            var (lanSession, lanPlainToken) = sessions.CreateSession("mobile", "Phone Test", "Safari", "192.168.1.42", true, true);
 
-            // Remote LAN client MUST be rejected on process control (Session 0 / Host-only rule)
+            // Paired mobile LAN client without CSRF is blocked (403), while with valid CSRF reaches process handler
             using var remoteClientHandler = new HttpClientHandler { UseCookies = false };
             using var remoteHttp = new HttpClient(remoteClientHandler) { BaseAddress = new Uri($"http://127.0.0.1:{port}") };
+            using var missingRemoteCsrfReq = new HttpRequestMessage(HttpMethod.Post, "/api/agent/emulators/bluestacks-12345678/restart");
+            missingRemoteCsrfReq.Headers.Add("Cookie", $"{AgentSessionStore.SessionCookieName}={lanPlainToken}");
+            missingRemoteCsrfReq.Content = JsonContent.Create(new ProcessConfirmRequestDto(true));
+            var remoteMissingCsrf = await remoteHttp.SendAsync(missingRemoteCsrfReq);
+            Assert.Equal(HttpStatusCode.Forbidden, remoteMissingCsrf.StatusCode);
+
             using var remoteRestartReq = new HttpRequestMessage(HttpMethod.Post, "/api/agent/emulators/bluestacks-12345678/restart");
             remoteRestartReq.Headers.Add("Cookie", $"{AgentSessionStore.SessionCookieName}={lanPlainToken}");
             remoteRestartReq.Headers.Add("X-CSRF-Token", lanSession.CsrfToken);
             remoteRestartReq.Content = JsonContent.Create(new ProcessConfirmRequestDto(true));
-            var remoteBlocked = await remoteHttp.SendAsync(remoteRestartReq);
-            Assert.Equal(HttpStatusCode.Forbidden, remoteBlocked.StatusCode);
+            var remoteAllowed = await remoteHttp.SendAsync(remoteRestartReq);
+            Assert.Equal(HttpStatusCode.NotFound, remoteAllowed.StatusCode); // Authorized (not 401/403); target emulator ID does not exist in empty catalog
 
             // 4. WebSocket origin validation blocks foreign Origin even with valid cookie
             using (var badOriginWs = new ClientWebSocket())

@@ -336,13 +336,13 @@ public static class OptimizationAndBackupEndpoints
             return true;
         }
 
-        if (requireHost && (!session.CanControlProcesses || !string.Equals(session.ClientType, "host", StringComparison.Ordinal)))
+        if (requireHost && !session.CanControlProcesses)
         {
             failure = Failure(
                 ctx,
                 StatusCodes.Status403Forbidden,
                 ApiErrorCodes.AuthForbidden,
-                "Configuration mutations and backup restores are restricted to the authenticated Windows Host PC session.");
+                "Authenticated device permissions are required for configuration mutations and backup restores.");
             return true;
         }
 

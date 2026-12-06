@@ -51,17 +51,17 @@ public sealed class Phase5SessionProcessAuthorizer(AgentSessionStore sessionStor
                 Reason: "Missing or invalid X-CSRF-Token for process operation.");
         }
 
-        if (!session.CanControlProcesses || !string.Equals(session.ClientType, "host", StringComparison.Ordinal))
+        if (!session.CanControlProcesses)
         {
             return new ProcessAuthorizationResult(
                 IsAuthorized: false,
                 StatusCode: StatusCodes.Status403Forbidden,
                 ErrorCode: ApiErrorCodes.AuthForbidden,
                 Reason:
-                $"Remote LAN clients cannot execute '{operation}' for '{emulatorId}' until the interactive user-session helper architecture is implemented.");
+                $"Authenticated session does not have process control permissions for '{operation}' on '{emulatorId}'.");
         }
 
-        return new ProcessAuthorizationResult(true, StatusCodes.Status200OK, string.Empty, "Authorized Host PC session.");
+        return new ProcessAuthorizationResult(true, StatusCodes.Status200OK, string.Empty, "Authorized Agent session.");
     }
 }
 
@@ -76,7 +76,6 @@ public sealed class EmulatorProcessManager
     private readonly IFileSystemReader _fileSystem;
     private readonly IExecutableMetadataReader _metadataReader;
     private readonly IProcessController _processController;
-    private readonly AgentRuntimeState _runtimeState;
     private readonly IOptions<AgentOptions> _options;
     private readonly ILogger<EmulatorProcessManager> _logger;
 
@@ -89,11 +88,11 @@ public sealed class EmulatorProcessManager
         IOptions<AgentOptions> options,
         ILogger<EmulatorProcessManager> logger)
     {
+        _ = runtimeState;
         _cache = cache;
         _fileSystem = fileSystem;
         _metadataReader = metadataReader;
         _processController = processController;
-        _runtimeState = runtimeState;
         _options = options;
         _logger = logger;
     }
@@ -106,15 +105,6 @@ public sealed class EmulatorProcessManager
         if (validationError is not null || install is null)
         {
             return validationError!;
-        }
-
-        if (IsSessionZeroRestricted())
-        {
-            return Unsupported(
-                emulatorId,
-                "start",
-                "session0_blocked",
-                "Cannot launch interactive GUI emulator processes from Windows Session 0. A dedicated per-user session helper architecture (Phase 5/7) is required.");
         }
 
         if (install.Processes.Count > 0)
@@ -176,15 +166,6 @@ public sealed class EmulatorProcessManager
         if (validationError is not null || install is null)
         {
             return validationError!;
-        }
-
-        if (IsSessionZeroRestricted())
-        {
-            return Unsupported(
-                emulatorId,
-                "shutdown",
-                "session0_blocked",
-                "Graceful window close (WM_CLOSE) is not supported across Windows Session 0 isolation; force-kill is disabled by default.");
         }
 
         if (install.Processes.Count == 0)
@@ -265,15 +246,6 @@ public sealed class EmulatorProcessManager
         if (validationError is not null || install is null)
         {
             return validationError!;
-        }
-
-        if (IsSessionZeroRestricted())
-        {
-            return Unsupported(
-                emulatorId,
-                "restart",
-                "session0_blocked",
-                "Cannot restart interactive GUI emulator processes from Windows Session 0 without a per-user interactive session helper.");
         }
 
         var stoppedPids = new List<int>();
@@ -388,9 +360,6 @@ public sealed class EmulatorProcessManager
 
         return (null, install);
     }
-
-    private bool IsSessionZeroRestricted() =>
-        _runtimeState.IsWindowsService || _runtimeState.SessionId == 0;
 
     private static ProcessManagementCommandOutcome Unsupported(
         string emulatorId,
