@@ -43,5 +43,5 @@ FREE_ACCESS_MODE = "true"
 [[env.production.d1_databases]]
 binding = "DB"
 database_name = "jiass-db-prod"
-database_id = "REPLACE_WITH_PRODUCTION_D1_DATABASE_ID"
+database_id = "b73b6d91-467d-4e5c-b6c9-8707565b9909"
 migrations_dir = "db/migrations"

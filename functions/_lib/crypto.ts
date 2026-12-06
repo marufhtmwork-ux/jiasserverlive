@@ -1,9 +1,9 @@
 import type { Env } from './types';
 import { ApiException } from './http';
 
-const PBKDF2_ITERATIONS = 210_000;
+const PBKDF2_ITERATIONS = 100_000;
 const PBKDF2_HASH = 'SHA-512';
-const PASSWORD_ALGORITHM_ID = 'PBKDF2-HMAC-SHA512-210K';
+const PASSWORD_ALGORITHM_ID = 'PBKDF2-HMAC-SHA512-100K';
 const KEY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function toHex(bytes: Uint8Array): string {

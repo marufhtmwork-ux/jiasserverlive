@@ -46,7 +46,7 @@ async function hashPassword(password, pepper) {
     ['deriveBits'],
   );
   const derived = await crypto.webcrypto.subtle.deriveBits(
-    { name: 'PBKDF2', salt: saltBytes, iterations: 210_000, hash: 'SHA-512' },
+    { name: 'PBKDF2', salt: saltBytes, iterations: 100_000, hash: 'SHA-512' },
     key,
     256,
   );
@@ -97,7 +97,7 @@ INSERT INTO users (
   ${sqlLiteral(email)},
   ${sqlLiteral(hashHex)},
   ${sqlLiteral(saltHex)},
-  'PBKDF2-HMAC-SHA512-210K',
+  'PBKDF2-HMAC-SHA512-100K',
   ${sqlLiteral(fullName)},
   'admin',
   'active',
