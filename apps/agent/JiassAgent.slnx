@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Jiass.Agent/Jiass.Agent.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Jiass.Agent.Tests/Jiass.Agent.Tests.csproj" />
+  </Folder>
+</Solution>

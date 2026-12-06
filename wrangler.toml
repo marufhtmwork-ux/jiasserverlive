@@ -1,0 +1,47 @@
+name = "jiasserver"
+compatibility_date = "2025-12-01"
+pages_build_output_dir = "apps/web/out"
+
+[vars]
+ENVIRONMENT = "local"
+APP_ORIGIN = "http://localhost:8788"
+EMAIL_PROVIDER = "dev-outbox"
+EMAIL_FROM = "noreply@jiasserver.pages.dev"
+FREE_ACCESS_MODE = "true"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "jiass-db-local"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "db/migrations"
+
+[env.preview]
+name = "jiasserver-preview"
+
+[env.preview.vars]
+ENVIRONMENT = "preview"
+APP_ORIGIN = "https://preview.jiasserver.pages.dev"
+EMAIL_PROVIDER = "unconfigured"
+EMAIL_FROM = "noreply@jiasserver.pages.dev"
+
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "jiass-db-preview"
+database_id = "REPLACE_WITH_PREVIEW_D1_DATABASE_ID"
+migrations_dir = "db/migrations"
+
+[env.production]
+name = "jiasserver"
+
+[env.production.vars]
+ENVIRONMENT = "production"
+APP_ORIGIN = "https://jiasserver.pages.dev"
+EMAIL_PROVIDER = "unconfigured"
+EMAIL_FROM = "noreply@jiasserver.pages.dev"
+FREE_ACCESS_MODE = "true"
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "jiass-db-prod"
+database_id = "REPLACE_WITH_PRODUCTION_D1_DATABASE_ID"
+migrations_dir = "db/migrations"

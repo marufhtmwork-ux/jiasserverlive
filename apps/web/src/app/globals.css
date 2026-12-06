@@ -1,0 +1,15 @@
+@import '../../../../packages/design-tokens/src/tokens.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer utilities {
+  .bg-gaming-panel {
+    background: linear-gradient(145deg, rgba(17, 24, 39, 0.96) 0%, rgba(13, 19, 34, 0.92) 100%);
+  }
+
+  .border-glow-primary {
+    box-shadow: 0 0 0 1px rgba(124, 58, 237, 0.35), 0 12px 32px -12px rgba(124, 58, 237, 0.4);
+  }
+}

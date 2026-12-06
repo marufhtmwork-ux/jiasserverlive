@@ -1,0 +1,65 @@
+# OS & Editors
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+
+# Environment & Secrets
+.secrets/
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+*.pfx
+*.p12
+*.snk
+*.key
+*.pem
+
+# Node / Next.js / Vite / pnpm
+node_modules/
+.pnpm-store/
+.next/
+out/
+dist/
+build/
+.turbo/
+.wrangler/
+.mf/
+*.tsbuildinfo
+npm-debug.log*
+pnpm-debug.log*
+
+# Cloudflare D1 / SQLite Local Dev Files
+*.sqlite
+*.sqlite3
+*.db-shm
+*.db-wal
+
+# .NET / C# / Visual Studio
+bin/
+obj/
+*.user
+*.suo
+*.cache
+.vs/
+TestResults/
+publish/
+
+# WiX Toolset / Installers
+*.wixobj
+*.wixpdb
+*.msi
+*.exe
+!scripts/*.exe
+
+# Logs & Runtime Artifacts
+*.log
+logs/
+tmp/
+artifacts/

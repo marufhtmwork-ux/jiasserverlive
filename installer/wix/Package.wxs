@@ -1,0 +1,154 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+  <Package
+    Name="JIASS Emulator Optimizer"
+    Manufacturer="JIASS (Set Official Publisher Before Authenticode Signing)"
+    Version="$(var.ProductVersion)"
+    UpgradeCode="8E3B9A4C-5F2D-4C11-9A7E-3B8D4F62C109"
+    Scope="perMachine">
+
+    <SummaryInformation
+      Description="JIASS Emulator Optimizer Windows Agent and Local Control Panel"
+      Manufacturer="JIASS" />
+
+    <MajorUpgrade
+      AllowSameVersionUpgrades="yes"
+      DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- Optional property allowing admins to purge user data on explicit clean wipe (default 0 preserves backups) -->
+    <Property Id="PURGE_USER_DATA" Value="0" />
+    <Property Id="ARPHELPLINK" Value="https://jiasserver.pages.dev" />
+    <Property Id="ARPURLINFOABOUT" Value="https://jiasserver.pages.dev" />
+    <Property Id="ARPNOREPAIR" Value="1" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="JiassRootFolder" Name="JIASS">
+        <Directory Id="INSTALLFOLDER" Name="Emulator Optimizer">
+          <Directory Id="ScriptsFolder" Name="scripts" />
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="ProgramDataJiass" Name="JIASS">
+        <Directory Id="ProgramDataAgent" Name="Agent">
+          <Directory Id="ProgramDataLogs" Name="logs" />
+          <Directory Id="ProgramDataSecrets" Name="secrets" />
+          <Directory Id="ProgramDataBackups" Name="backups" />
+          <Directory Id="ProgramDataUpdates" Name="updates" />
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ApplicationProgramsFolder" Name="JIASS Emulator Optimizer" />
+    </StandardDirectory>
+
+    <!-- Windows Service registration + automatic startup + restart recovery -->
+    <Component Id="AgentExecutableAndService" Directory="INSTALLFOLDER" Guid="6F4C1E2B-1A84-4F90-8E2D-112233445566">
+      <File Id="JiassAgentExe" Source="$(var.StagingDir)\Jiass.Agent.exe" KeyPath="yes" />
+      <ServiceInstall
+        Id="JiassAgentServiceInstall"
+        Name="JiassAgentService"
+        DisplayName="JIASS Emulator Optimizer Agent"
+        Description="Transparent local background service for JIASS Emulator Optimizer managing emulator detection, safe optimization, and LAN pairing."
+        Type="ownProcess"
+        Start="auto"
+        ErrorControl="normal"
+        Account="LocalSystem"
+        Vital="yes" />
+      <util:ServiceConfig
+        ServiceName="JiassAgentService"
+        FirstFailureActionType="restart"
+        SecondFailureActionType="restart"
+        ThirdFailureActionType="restart"
+        RestartServiceDelayInSeconds="5"
+        ResetPeriodInDays="1" />
+      <ServiceControl
+        Id="JiassAgentServiceControl"
+        Name="JiassAgentService"
+        Start="install"
+        Stop="both"
+        Remove="uninstall"
+        Wait="yes" />
+    </Component>
+
+    <!-- Harvest remaining self-contained runtime + bundled Local Dashboard static assets (excluding Jiass.Agent.exe already keypathed above) -->
+    <ComponentGroup Id="AgentRuntimeAndDashboard" Directory="INSTALLFOLDER">
+      <Files Include="$(var.StagingDir)\**">
+        <Exclude Files="$(var.StagingDir)\Jiass.Agent.exe" />
+        <Exclude Files="$(var.StagingDir)\*.pdb" />
+      </Files>
+    </ComponentGroup>
+
+    <!-- Administrative helper scripts (opt-in firewall scoping, service control, backup cleanup) -->
+    <ComponentGroup Id="SupportScripts" Directory="ScriptsFolder">
+      <File Id="InstallServicePs1" Source="$(var.ScriptsDir)\install-service.ps1" />
+      <File Id="ManageServicePs1" Source="$(var.ScriptsDir)\manage-service.ps1" />
+      <File Id="UninstallServicePs1" Source="$(var.ScriptsDir)\uninstall-service.ps1" />
+      <File Id="ConfigureFirewallPs1" Source="$(var.ScriptsDir)\configure-firewall.ps1" />
+    </ComponentGroup>
+
+    <!-- Provision %ProgramData%\JIASS\Agent directories with strict SYSTEM + Administrators NTFS ACLs.
+         Note: Permanent="yes" prevents MSI uninstall/upgrade from silently deleting user backups & config snapshots. -->
+    <ComponentGroup Id="ProgramDataProvisioning">
+      <Component Id="AgentDataDirAcl" Directory="ProgramDataAgent" Guid="3D7A5E9F-82B1-4C05-A1D2-998877665501" Permanent="yes">
+        <CreateFolder>
+          <util:PermissionEx User="SYSTEM" GenericAll="yes" />
+          <util:PermissionEx User="Administrators" GenericAll="yes" />
+        </CreateFolder>
+      </Component>
+      <Component Id="AgentLogsDirAcl" Directory="ProgramDataLogs" Guid="3D7A5E9F-82B1-4C05-A1D2-998877665502" Permanent="yes">
+        <CreateFolder />
+      </Component>
+      <Component Id="AgentSecretsDirAcl" Directory="ProgramDataSecrets" Guid="3D7A5E9F-82B1-4C05-A1D2-998877665503" Permanent="yes">
+        <CreateFolder>
+          <util:PermissionEx User="SYSTEM" GenericAll="yes" />
+          <util:PermissionEx User="Administrators" GenericAll="yes" />
+        </CreateFolder>
+      </Component>
+      <Component Id="AgentBackupsDirAcl" Directory="ProgramDataBackups" Guid="3D7A5E9F-82B1-4C05-A1D2-998877665504" Permanent="yes">
+        <CreateFolder>
+          <util:PermissionEx User="SYSTEM" GenericAll="yes" />
+          <util:PermissionEx User="Administrators" GenericAll="yes" />
+        </CreateFolder>
+      </Component>
+      <Component Id="AgentUpdatesDirAcl" Directory="ProgramDataUpdates" Guid="3D7A5E9F-82B1-4C05-A1D2-998877665505" Permanent="yes">
+        <CreateFolder />
+      </Component>
+    </ComponentGroup>
+
+    <!-- Optional cleanup only if explicitly invoked with PURGE_USER_DATA=1 -->
+    <CustomAction
+      Id="PurgeProgramDataAction"
+      Directory="ProgramDataAgent"
+      ExeCommand='powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "if (Test-Path \"$env:ProgramData\JIASS\Agent\") { Remove-Item \"$env:ProgramData\JIASS\Agent\" -Recurse -Force }"'
+      Execute="deferred"
+      Impersonate="no"
+      Return="ignore" />
+
+    <InstallExecuteSequence>
+      <Custom Action="PurgeProgramDataAction" Before="RemoveFolders" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE AND PURGE_USER_DATA=&quot;1&quot;" />
+    </InstallExecuteSequence>
+
+    <Component Id="StartMenuShortcuts" Directory="ApplicationProgramsFolder" Guid="A91C223E-47D1-4B88-8821-776655443322">
+      <RegistryValue Root="HKCU" Key="Software\JIASS\EmulatorOptimizer" Name="installed" Type="integer" Value="1" KeyPath="yes" />
+      <util:InternetShortcut
+        Id="OpenLocalControlPanel"
+        Name="JIASS Local Control Panel"
+        Target="http://127.0.0.1:4545"
+        Type="url" />
+      <RemoveFolder Id="CleanStartMenuFolder" On="uninstall" />
+    </Component>
+
+    <Feature Id="MainFeature" Title="JIASS Emulator Optimizer Agent &amp; Control Panel" Level="1">
+      <ComponentRef Id="AgentExecutableAndService" />
+      <ComponentGroupRef Id="AgentRuntimeAndDashboard" />
+      <ComponentGroupRef Id="SupportScripts" />
+      <ComponentGroupRef Id="ProgramDataProvisioning" />
+      <ComponentRef Id="StartMenuShortcuts" />
+    </Feature>
+  </Package>
+</Wix>

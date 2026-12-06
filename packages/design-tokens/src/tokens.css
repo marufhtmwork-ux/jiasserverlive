@@ -1,0 +1,55 @@
+:root {
+  --jiass-bg: #090D18;
+  --jiass-bg-elevated: #0D1322;
+  --jiass-surface: #111827;
+  --jiass-surface-hover: #172136;
+  --jiass-border: #253047;
+  --jiass-border-strong: #334263;
+
+  --jiass-primary: #7C3AED;
+  --jiass-primary-hover: #8B5CF6;
+  --jiass-secondary: #06B6D4;
+  --jiass-secondary-hover: #22D3EE;
+
+  --jiass-success: #22C55E;
+  --jiass-warning: #F59E0B;
+  --jiass-danger: #EF4444;
+
+  --jiass-text-primary: #F8FAFC;
+  --jiass-text-secondary: #94A3B8;
+  --jiass-text-muted: #64748B;
+
+  --jiass-font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+html,
+body {
+  background-color: var(--jiass-bg);
+  color: var(--jiass-text-primary);
+  font-family: var(--jiass-font-sans);
+  color-scheme: dark;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  border-color: var(--jiass-border);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #090D18;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #253047;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3B4C70;
+}
